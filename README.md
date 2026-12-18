@@ -71,13 +71,13 @@ Point your MCP host at the Taplio server and you can ask things like:
 Taplio is offered as a hosted, remote MCP server. There is nothing to install or run locally: your MCP host
 connects to the Taplio endpoint over HTTP and authenticates with OAuth.
 
-| Property        | Value                                                        |
-| --------------- | ------------------------------------------------------------ |
-| Transport       | Streamable HTTP (remote)                                     |
-| Endpoint        | `https://mcp.taplio.com/`                                    |
-| Authentication  | OAuth 2.0 (authorize in the browser, no API key to paste)    |
-| Scope           | The authenticated user's own Taplio + LinkedIn account       |
-| Server hint     | Call [`get_me`](#get_me) first to load identity and settings |
+| Property        | Value                                                           |
+| --------------- | --------------------------------------------------------------- |
+| Transport       | Streamable HTTP (remote)                                        |
+| Endpoint        | `https://mcp.taplio.com/`                                       |
+| Authentication  | OAuth 2.0 (authorize in the browser, no API key to paste)       |
+| Scope           | The authenticated user's own Taplio + LinkedIn account          |
+| Server hint     | Call [`get_context`](#get_context) before writing for the user  |
 
 > Because the server is remote and OAuth-based, you never copy a secret into a config file. Access is tied to
 > the Taplio account you approve in the browser, and can be revoked from Taplio at any time.
@@ -233,7 +233,7 @@ The tools are grouped into functional toolsets. All of them operate on the authe
 
 | Toolset                      | Description                                                                    |
 | ---------------------------- | ------------------------------------------------------------------------------ |
-| **Account and analytics**    | Identity, content preferences, posts, and account and per-post analytics.      |
+| **Account and analytics**    | Identity, AI Context, posts, and account and per-post analytics.               |
 | **Drafts and media**         | Create, read, list, edit, and delete drafts; upload and attach media.          |
 | **Schedule and publish**     | Publish a draft now, schedule it, or unschedule it back to drafts.             |
 | **Inspiration**              | Search other creators' LinkedIn posts to model content on what works.          |
@@ -244,7 +244,7 @@ The tools are grouped into functional toolsets. All of them operate on the authe
 
 ## Tools
 
-All 38 tools. Read-only tools never change anything; write tools change your Taplio drafts or act on LinkedIn,
+All 39 tools. Read-only tools never change anything; write tools change your Taplio drafts or act on LinkedIn,
 and clients that support tool annotations ask for confirmation before running them. Full input schemas are
 returned by the server (`tools/list`); the [tool reference](#tool-reference) below details the core tools, and
 [docs/tools.md](docs/tools.md) classifies every tool (read, write, sensitive write) and covers statuses, errors,
@@ -252,7 +252,8 @@ rate limits and plans.
 
 **Account and analytics**
 
-- `get_me` (read-only): Your identity, content preferences, and today's LinkedIn stats. Call it first.
+- `get_me` (read-only): Your identity, content preferences, and today's LinkedIn stats.
+- `get_context` (read-only): Your Taplio AI Context: who you are, who you write for, how you write and the rules you saved. Call it before writing for you.
 - `list_posts` (read-only): Your LinkedIn posts, newest first, from Taplio and published directly on LinkedIn.
 - `get_post` (read-only): One post by Taplio id or LinkedIn urn.
 - `get_analytics_overview` (read-only): Account analytics over time: followers, impressions, engagement.
@@ -292,7 +293,7 @@ rate limits and plans.
 - `update_comment_draft` (write): Rewrite a comment draft before it is committed.
 - `commit_comment_draft` (write): Queue a comment to be posted on LinkedIn under your name.
 - `cancel_comment_draft` (write): Cancel a queued comment before it is sent.
-- `list_comments` (read-only): Comments you posted on other people's posts, with their stats.
+- `list_comments` (read-only): Comments you posted on other people's posts, with their stats and the post's author.
 - `get_comment` (read-only): One posted comment, with its stats.
 - `like_post` (write): Queue a like on a post or a comment.
 - `get_post_like` (read-only): Status of a like you queued.
@@ -317,9 +318,24 @@ rate limits and plans.
 Read this first to orient. Returns the user's identity and content preferences so you can tailor output to them
 and recognize their own posts: display name and LinkedIn `@handle` (a user may go by several aliases, so check
 both), plus `ai_settings` (industry, role, language, target audience, topics, keywords, description) and today's
-LinkedIn stats (followers, connections, profile views).
+LinkedIn stats (followers, connections, profile views). For how the user writes, call `get_context`.
 
 _No parameters._
+
+---
+
+#### `get_context`
+
+Who the user is and how they write, from their Taplio AI Context: the same text Taplio's own assistant reads before
+it writes for them. Call it once per conversation before drafting a post, a comment or a reply. Sections:
+`who_you_are`, `audience`, `topics`, `language`, `how_you_write`, `comments`, `rules`, `dated_notes`. The user's
+current message wins over everything, and the rules and dated notes win over the other sections.
+`has_context: false` means the account has no AI Context yet: use `get_me` instead. The user edits it in Taplio's
+AI Context Center.
+
+| Parameter  | Type     | Required | Description                                      |
+| ---------- | -------- | -------- | ------------------------------------------------ |
+| `sections` | string[] | no       | Only these sections, in any order. Omit for all. |
 
 ---
 
@@ -455,7 +471,8 @@ List the user's per-post analytics (impressions, likes, comments, shares), defau
 
 #### `search_inspiration`
 
-Search LinkedIn posts from other creators to use as inspiration.
+Search LinkedIn posts from other creators to use as inspiration. The search covers the last 30 days unless you
+widen it with `max_days_old` (up to 365) or `from`; when nothing matches, `notice` says which dates were searched.
 
 | Parameter        | Type    | Required | Description                                                                       |
 | ---------------- | ------- | -------- | --------------------------------------------------------------------------------- |
@@ -469,13 +486,16 @@ Search LinkedIn posts from other creators to use as inspiration.
 | `max_days_old`   | integer | no       | Only posts from the last N days (0-365). Overrides `from`/`to`.                    |
 | `from`           | string  | no       | Only posts on or after this date. Ignored if `min`/`max_days_old` is set.          |
 | `to`             | string  | no       | Only posts on or before this date. Ignored if `min`/`max_days_old` is set.         |
+| `author`         | string  | no       | Only posts written by this creator: profile URL or handle after `/in/`.            |
 | `limit`          | integer | no       | Max posts to return. Minimum 1; defaults to 30.                                    |
+| `cursor`         | string  | no       | `next_cursor` from the previous page, with the same filters and limit.             |
 
 ---
 
 ## Recommended workflow
 
-1. Call [`get_me`](#get_me) once at the start of a session to load the user's voice, topics, language, and stats.
+1. Call [`get_context`](#get_context) once at the start of a session to load the user's voice, audience and rules,
+   and [`get_me`](#get_me) for their identity and stats.
 2. Use [`search_inspiration`](#search_inspiration) to ground new content in what is currently working in the niche.
 3. Draft with [`create_draft`](#create_draft), iterate with [`update_draft`](#update_draft).
 4. Ship with [`schedule_draft`](#schedule_draft) (preferred) or [`publish_draft`](#publish_draft) (immediate).

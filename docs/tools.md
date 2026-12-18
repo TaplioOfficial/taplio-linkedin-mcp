@@ -1,6 +1,6 @@
 # Tool reference
 
-Full reference for the 38 tools exposed by the Taplio for LinkedIn MCP Server. Every tool acts only on the
+Full reference for the 39 tools exposed by the Taplio for LinkedIn MCP Server. Every tool acts only on the
 authenticated user's own Taplio and LinkedIn account. Endpoint: `https://mcp.taplio.com/` (Streamable HTTP,
 OAuth). Full input and output schemas are returned by the server (`tools/list`).
 
@@ -27,8 +27,10 @@ Each tool falls into one of three classes:
 - **Sensitive write**: puts something on LinkedIn under the user's name, now or later, or deletes data
   permanently. Show the user what will happen and get their approval before every call.
 
-The MCP annotations returned in `tools/list` follow the same split: read tools carry `readOnlyHint: true`, and the
-tools that act on LinkedIn carry `openWorldHint: true`.
+Every tool in `tools/list` carries the four MCP annotations. Read tools carry `readOnlyHint: true`. The others
+follow the MCP definitions, so they do not map one to one onto these classes: a tool that overwrites earlier
+content, such as `update_draft`, carries `destructiveHint: true`, and a tool that reaches outside the user's
+account, such as `search_inspiration`, carries `openWorldHint: true`.
 
 ---
 
@@ -37,6 +39,7 @@ tools that act on LinkedIn carry `openWorldHint: true`.
 | Tool                        | Toolset                | Class           | Plan    |
 | --------------------------- | ---------------------- | --------------- | ------- |
 | `get_me`                    | Account and analytics  | Read            | Any     |
+| `get_context`               | Account and analytics  | Read            | Any     |
 | `list_posts`                | Account and analytics  | Read            | Any     |
 | `get_post`                  | Account and analytics  | Read            | Any     |
 | `get_analytics_overview`    | Account and analytics  | Read            | Any     |
@@ -75,7 +78,7 @@ tools that act on LinkedIn carry `openWorldHint: true`.
 | `get_connection_request`    | Network                | Read            | Pro     |
 | `cancel_connection_request` | Network                | Write           | Pro     |
 
-20 read, 12 write, 6 sensitive write. "Any" means the tool works on every account, including the free calls of an
+21 read, 12 write, 6 sensitive write. "Any" means the tool works on every account, including the free calls of an
 account without a plan (see [Plans](#plans)).
 
 ---
@@ -85,7 +88,11 @@ account without a plan (see [Plans](#plans)).
 ### Account and analytics
 
 - **`get_me`** (Read). The user's display name and LinkedIn handle, content preferences (industry, role, language,
-  audience, topics, keywords) and today's LinkedIn stats (followers, connections, profile views). Call it first.
+  audience, topics, keywords) and today's LinkedIn stats (followers, connections, profile views).
+- **`get_context`** (Read). The user's Taplio AI Context, the text Taplio's own assistant reads before writing:
+  who they are, audience, topics, language, how they write, how they comment, saved rules and dated notes. Call it
+  before drafting a post, a comment or a reply. `sections` limits the answer; `has_context: false` means there is
+  none yet, so fall back on `get_me`.
 - **`list_posts`** (Read). The user's posts, newest first: posts created in Taplio (`scheduled`, `sending`, `sent`)
   and posts published directly on LinkedIn (always `sent`, last 90 days, synced daily). Filters: `status`, `from`,
   `to`. Includes each post's format and media, not its metrics.
@@ -126,8 +133,9 @@ account without a plan (see [Plans](#plans)).
 ### Inspiration
 
 - **`search_inspiration`** (Read). Searches posts by other LinkedIn creators: free text, minimum likes or comments,
-  author follower cap, age, length, language, or one author's posts. Counts toward a daily search allowance (see
-  [Rate limits and quotas](#rate-limits-and-quotas)).
+  author follower cap, age, length, language, or one author's posts. Covers the last 30 days unless
+  `max_days_old` (up to 365) or `from` widens it; when nothing matches, `notice` says which dates were searched.
+  Counts toward a daily search allowance (see [Rate limits and quotas](#rate-limits-and-quotas)).
 
 ### Engage
 
@@ -146,7 +154,7 @@ account without a plan (see [Plans](#plans)).
   It is not live when the call returns: see [Status handling](#status-handling). Do not retry a commit.
 - **`cancel_comment_draft`** (Write). Stops a committed comment before it is sent.
 - **`list_comments`** (Read). Comments the user posted on other people's posts, through Taplio or directly on
-  LinkedIn, with impressions, likes, replies and reactions (synced daily).
+  LinkedIn, with impressions, likes, replies and reactions (synced daily), and the author of each post.
 - **`get_comment`** (Read). One posted comment by its `comment_urn`, with the same stats.
 - **`like_post`** (Sensitive write). Queues a like on a post or a comment, sent under the user's name. Asking
   again for a post already queued returns the same pending like.
