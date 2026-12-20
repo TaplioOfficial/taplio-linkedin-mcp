@@ -5,6 +5,8 @@
 [![Remote server](https://img.shields.io/badge/type-remote%20(HTTP)-brightgreen.svg)](#remote-taplio-mcp-server)
 [![TaplioOfficial/taplio-linkedin-mcp MCP server](https://glama.ai/mcp/servers/TaplioOfficial/taplio-linkedin-mcp/badges/score.svg)](https://glama.ai/mcp/servers/TaplioOfficial/taplio-linkedin-mcp)
 [![AllMCPs](https://allmcps.com/api/badge/taplio-linkedin-mcp?style=directory)](https://allmcps.com/mcp/taplio-linkedin-mcp?verify=d4aabb47-0f6b-449e-85a6-adb7ed29dbbb)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-taplioofficial-taplio-linkedin-mcp-3b2226f4/badge.svg)](https://www.tensorblock.co/mcp/servers/github-taplioofficial-taplio-linkedin-mcp-3b2226f4)
+
 
 The Taplio for LinkedIn MCP Server is a [Model Context Protocol (MCP)](https://modelcontextprotocol.io/introduction)
 server that connects AI tools directly to your [Taplio](https://taplio.com) account and, through it, to your
