@@ -43,7 +43,7 @@ Point your MCP host at the Taplio server and you can ask things like:
   - [Cursor](#cursor)
   - [Windsurf](#windsurf)
   - [Grok](#grok)
-  - [Mistral Le Chat](#mistral-le-chat)
+  - [Mistral Vibe (formerly Le Chat)](#mistral-vibe-formerly-le-chat)
   - [Raycast](#raycast)
   - [Smithery](#smithery)
   - [Generic MCP config](#generic-mcp-config)
@@ -88,7 +88,7 @@ connects to the Taplio endpoint over HTTP and authenticates with OAuth.
 
 1. An active [Taplio](https://taplio.com) account with LinkedIn connected.
 2. An MCP-capable host (Claude Code, Claude Desktop, Manus, VS Code with Copilot, Cursor, Windsurf, Grok, Mistral
-   Le Chat, Raycast, or any client that speaks MCP over HTTP).
+   Vibe, Raycast, or any client that speaks MCP over HTTP).
 3. A browser available on first connect, to complete the OAuth authorization.
 
 ---
@@ -180,15 +180,17 @@ On [grok.com](https://grok.com), open **Plugins -> New Connector -> Custom**, th
 Click **Add Connector** and approve the Taplio sign-in in the popup window. Mention Taplio in your prompt (for
 example "Use Taplio to give me my LinkedIn stats of the day") so Grok picks the connector.
 
-### Mistral Le Chat
+### Mistral Vibe (formerly Le Chat)
 
-In Le Chat, open **Context -> Connectors -> Add connector -> Add a custom connector**, then enter:
+Taplio is listed in the Mistral Marketplace, so there is no server URL to paste.
 
-- **Connector name:** `Taplio`
-- **Server:** `https://mcp.taplio.com/`
+**One click:** open [Taplio in the Mistral Marketplace](https://chat.mistral.ai/connections/marketplace?template=taplio),
+click **Connect** and approve the Taplio sign-in.
 
-Authentication is detected automatically (OAuth 2.1). Click **Add connector** and approve the Taplio sign-in. If
-Le Chat answers that no Taplio connector is available, name the tool in your prompt (for example "Use the Taplio
+Or do it manually: in Vibe, open **Context -> Connectors**, go to the Marketplace and search for "Taplio". On a team
+workspace, an administrator has to add the connector.
+
+If Vibe answers that no Taplio connector is available, name the tool in your prompt (for example "Use the Taplio
 connector's get_me tool").
 
 ### Raycast
